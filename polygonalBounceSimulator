@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Ball Evolution V5</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #0c0c0c, #1a1a2e);
+            color: white;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        #gameContainer {
+            position: relative;
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.8);
+        }
+        
+        #gameCanvas {
+            display: block;
+            border-radius: 8px;
+        }
+        
+        #info {
+            margin-top: 20px;
+            text-align: center;
+            background: rgba(0, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+        
+        .stat {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+        
+        .highlight {
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        
+        button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: linear-gradient(45deg, #00ffff, #0080ff);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-family: inherit;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.4);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00ffff;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏀 Polygon Evolution Simulator V5</h1>
+    
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+    </div>
+    
+    <div id="info">
+        <div class="stat">Polygon: <span id="polygonType" class="highlight">Triangle</span></div>
+        <div class="stat">Sides: <span id="sideCount" class="highlight">3</span></div>
+        <div class="stat">Speed: <span id="speed" class="highlight">1.0</span></div>
+        <div class="stat">Bounces: <span id="bounceCount" class="highlight">0</span></div>
+        <button onclick="resetSimulation()">Reset Simulation</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game state
+        let ball = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            radius: 8,
+            vx: 0.7,
+            vy: 0.7,
+            speed: 1
+        };
+        
+        let polygon = {
+            sides: 3,
+            radius: 250,
+            centerX: canvas.width / 2,
+            centerY: canvas.height / 2,
+            vertices: []
+        };
+        
+        let bounceCount = 0;
+        
+        const polygonNames = {
+            3: 'Triangle',
+            4: 'Square',
+            5: 'Pentagon',
+            6: 'Hexagon',
+            7: 'Heptagon',
+            8: 'Octagon',
+            9: 'Enneagon',
+            10: 'Decagon',
+            11: 'Hendecagon',
+            12: 'Dodecagon',
+            13: 'Tridecagon',
+            14: 'Tetradecagon',
+            15: 'Pentadecagon',
+            16: 'Hexadecagon',
+            17: 'Heptadecagon',
+            18: 'Octadecagon',
+            19: 'Enneadecagon',
+            20: 'Icosagon'
+        };
+        
+        // Calculate polygon vertices with flat bottom
+        function calculatePolygonVertices() {
+            polygon.vertices = [];
+            
+            // Always rotate so bottom side is horizontal
+            const baseRotation = Math.PI / 2 + Math.PI / polygon.sides;
+            
+            for (let i = 0; i < polygon.sides; i++) {
+                const angle = (i * 2 * Math.PI) / polygon.sides + baseRotation;
+                const x = polygon.centerX + polygon.radius * Math.cos(angle);
+                const y = polygon.centerY + polygon.radius * Math.sin(angle);
+                polygon.vertices.push({ x, y });
+            }
+        }
+        
+        // Draw polygon
+        function drawPolygon() {
+            ctx.strokeStyle = '#00ffff';
+            ctx.lineWidth = 3;
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 10;
+            
+            ctx.beginPath();
+            ctx.moveTo(polygon.vertices[0].x, polygon.vertices[0].y);
+            
+            for (let i = 1; i < polygon.vertices.length; i++) {
+                ctx.lineTo(polygon.vertices[i].x, polygon.vertices[i].y);
+            }
+            ctx.closePath();
+            ctx.stroke();
+            
+            // Draw vertices as small circles
+            ctx.fillStyle = '#00ffff';
+            ctx.shadowBlur = 5;
+            for (let vertex of polygon.vertices) {
+                ctx.beginPath();
+                ctx.arc(vertex.x, vertex.y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        // Draw ball
+        function drawBall() {
+            const gradient = ctx.createRadialGradient(ball.x - 3, ball.y - 3, 0, ball.x, ball.y, ball.radius);
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(0.7, '#ff6b00');
+            gradient.addColorStop(1, '#cc4400');
+            
+            ctx.fillStyle = gradient;
+            ctx.shadowColor = '#ff6b00';
+            ctx.shadowBlur = 15;
+            
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        // Basic collision detection
+        function checkPolygonCollision() {
+            for (let i = 0; i < polygon.vertices.length; i++) {
+                const v1 = polygon.vertices[i];
+                const v2 = polygon.vertices[(i + 1) % polygon.vertices.length];
+                
+                // Calculate distance from ball center to line segment
+                const A = ball.x - v1.x;
+                const B = ball.y - v1.y;
+                const C = v2.x - v1.x;
+                const D = v2.y - v1.y;
+                
+                const dot = A * C + B * D;
+                const lenSq = C * C + D * D;
+                
+                if (lenSq === 0) continue;
+                
+                let param = dot / lenSq;
+                param = Math.max(0, Math.min(1, param));
+                
+                const closestX = v1.x + param * C;
+                const closestY = v1.y + param * D;
+                
+                const dx = ball.x - closestX;
+                const dy = ball.y - closestY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance <= ball.radius) {
+                    // Collision detected - reflect ball
+                    const normalX = dx / distance;
+                    const normalY = dy / distance;
+                    
+                    // Reflect velocity
+                    const dotProduct = ball.vx * normalX + ball.vy * normalY;
+                    ball.vx -= 2 * dotProduct * normalX;
+                    ball.vy -= 2 * dotProduct * normalY;
+                    
+                    // Move ball outside the polygon
+                    ball.x = closestX + normalX * (ball.radius + 2);
+                    ball.y = closestY + normalY * (ball.radius + 2);
+                    
+                    // Increase polygon sides and speed (unlimited)
+                    polygon.sides++;
+                    ball.speed += 1;
+                    
+                    // Update velocity magnitude
+                    const currentSpeed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+                    ball.vx = (ball.vx / currentSpeed) * ball.speed;
+                    ball.vy = (ball.vy / currentSpeed) * ball.speed;
+                    
+                    calculatePolygonVertices();
+                    bounceCount++;
+                    updateInfo();
+                    return;
+                }
+            }
+        }
+        
+        // Update ball position
+        function updateBall() {
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+            
+            checkPolygonCollision();
+        }
+        
+        // Update info display
+        function updateInfo() {
+            document.getElementById('polygonType').textContent = polygonNames[polygon.sides] || `${polygon.sides}-gon`;
+            document.getElementById('sideCount').textContent = polygon.sides;
+            document.getElementById('speed').textContent = ball.speed.toFixed(1);
+            document.getElementById('bounceCount').textContent = bounceCount;
+        }
+        
+        // Animation loop
+        function animate() {
+            // Clear canvas with trailing effect
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            updateBall();
+            drawPolygon();
+            drawBall();
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Reset simulation
+        function resetSimulation() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.vx = 0.7;
+            ball.vy = 0.7;
+            ball.speed = 1;
+            polygon.sides = 3;
+            bounceCount = 0;
+            
+            calculatePolygonVertices();
+            updateInfo();
+        }
+        
+        // Initialize
+        calculatePolygonVertices();
+        updateInfo();
+        animate();
+    </script>
+</body>
+</html>
